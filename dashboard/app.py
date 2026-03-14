@@ -2,585 +2,1050 @@ import streamlit as st
 import requests
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import time
 import os
+import random
 
 # ─── Configuration ───────────────────────────────────────────────────────────
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 st.set_page_config(
-    page_title="ShopSmart — AI Recommendations",
+    page_title="ShopSmart — AI-Powered E-Commerce",
     page_icon="🛒",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# ─── Custom CSS — E-Commerce Theme ──────────────────────────────────────────
+# ─── Premium CSS ─────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-    html, body, [class*="st-"] { font-family: 'Inter', sans-serif; }
+    :root {
+        --bg-primary: #0a0a0f;
+        --bg-card: #12121a;
+        --bg-card-hover: #1a1a28;
+        --accent: #6c5ce7;
+        --accent-light: #a29bfe;
+        --accent-gold: #ffd32a;
+        --accent-orange: #ff6b35;
+        --text-primary: #ffffff;
+        --text-secondary: #8b8b9e;
+        --text-muted: #5a5a6e;
+        --border: #1e1e2e;
+        --success: #00b894;
+        --danger: #ff4757;
+        --gradient-1: linear-gradient(135deg, #6c5ce7, #a29bfe);
+        --gradient-2: linear-gradient(135deg, #ff6b35, #ffd32a);
+        --gradient-3: linear-gradient(135deg, #00b894, #55efc4);
+    }
+
+    html, body, [class*="st-"] {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+
+    .stApp {
+        background: var(--bg-primary) !important;
+    }
 
     /* Hide streamlit chrome */
     #MainMenu, footer, header { visibility: hidden; }
+    .stDeployButton { display: none; }
 
-    /* Top nav bar */
-    .topbar {
-        background: linear-gradient(135deg, #131921 0%, #232f3e 100%);
-        border-radius: 0 0 16px 16px;
+    /* ─── NAVBAR ───────────────────────────────────── */
+    .navbar {
+        background: rgba(10, 10, 15, 0.85);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(108, 92, 231, 0.15);
+        border-radius: 20px;
         padding: 1rem 2rem;
-        margin: -1rem -1rem 1.5rem -1rem;
+        margin-bottom: 1.5rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        color: white;
     }
-    .topbar-brand {
+    .nav-brand {
         font-size: 1.6rem;
-        font-weight: 900;
-        letter-spacing: -0.5px;
-    }
-    .topbar-brand span { color: #febd69; }
-    .topbar-tagline {
-        font-size: 0.8rem;
-        opacity: 0.7;
-        margin-top: 2px;
-    }
-
-    /* User profile pill */
-    .user-pill {
-        background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.15);
-        border-radius: 30px;
-        padding: 0.5rem 1.2rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        margin: 0.5rem 0;
-    }
-    .user-pill-name {
-        font-weight: 700;
-        font-size: 0.95rem;
-    }
-    .user-pill-meta {
-        font-size: 0.75rem;
-        opacity: 0.6;
-    }
-
-    /* Section headings */
-    .section-title {
-        font-size: 1.25rem;
         font-weight: 800;
-        color: #0f1111;
-        margin: 1.5rem 0 0.8rem 0;
+        background: var(--gradient-1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -1px;
+    }
+    .nav-right {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 16px;
     }
-    .section-title .accent {
-        color: #e47911;
+    .nav-user {
+        background: rgba(108, 92, 231, 0.1);
+        border: 1px solid rgba(108, 92, 231, 0.25);
+        border-radius: 50px;
+        padding: 6px 16px 6px 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: white;
+    }
+    .nav-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--gradient-1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+    .nav-badge {
+        background: var(--accent);
+        color: white;
+        font-size: 0.6rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
     }
 
-    /* Product Card */
-    .product-card {
-        background: white;
-        border: 1px solid #e3e6e6;
-        border-radius: 12px;
-        padding: 1rem;
-        transition: all 0.25s ease;
-        cursor: pointer;
-        height: 100%;
+    /* ─── HERO BANNER ──────────────────────────────── */
+    .hero {
+        background: linear-gradient(135deg, #1a1030 0%, #2d1b69 30%, #6c5ce7 60%, #a29bfe 100%);
+        border-radius: 24px;
+        padding: 3rem 2.5rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
     }
-    .product-card:hover {
-        box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-        transform: translateY(-3px);
-        border-color: #febd69;
+    .hero::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.05);
     }
-    .product-icon {
-        font-size: 2.8rem;
-        text-align: center;
-        padding: 1rem 0;
-        background: #f7f8fa;
-        border-radius: 8px;
+    .hero::after {
+        content: '';
+        position: absolute;
+        bottom: -30%;
+        left: 10%;
+        width: 250px;
+        height: 250px;
+        border-radius: 50%;
+        background: rgba(255, 211, 42, 0.08);
+    }
+    .hero-tag {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--accent-gold);
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 5px 14px;
+        border-radius: 20px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
         margin-bottom: 0.8rem;
     }
-    .product-title {
-        font-size: 0.9rem;
+    .hero h1 {
+        color: white;
+        font-size: 2.4rem;
+        font-weight: 800;
+        line-height: 1.2;
+        margin: 0 0 0.5rem 0;
+        letter-spacing: -1px;
+    }
+    .hero h1 span {
+        background: var(--gradient-2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+        color: rgba(255,255,255,0.65);
+        font-size: 1rem;
+        margin: 0;
+        max-width: 500px;
+    }
+
+    /* ─── STATS BAR ────────────────────────────────── */
+    .stats-bar {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 2rem;
+    }
+    .stat-item {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.2rem;
+        flex: 1;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    .stat-item:hover {
+        border-color: var(--accent);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(108, 92, 231, 0.15);
+    }
+    .stat-num {
+        font-size: 1.8rem;
+        font-weight: 800;
+        background: var(--gradient-1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 0;
+    }
+    .stat-label {
+        font-size: 0.72rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
         font-weight: 600;
-        color: #0f1111;
-        margin: 0 0 4px 0;
+        margin: 4px 0 0 0;
+    }
+
+    /* ─── SECTION HEADER ───────────────────────────── */
+    .sec-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 2rem 0 1.2rem 0;
+    }
+    .sec-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--gradient-1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+    .sec-title {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        margin: 0;
+    }
+    .sec-subtitle {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    /* ─── PRODUCT CARD ─────────────────────────────── */
+    .p-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 0;
+        transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        height: 100%;
+    }
+    .p-card:hover {
+        border-color: var(--accent);
+        transform: translateY(-6px);
+        box-shadow: 0 20px 60px rgba(108, 92, 231, 0.2);
+    }
+    .p-card-img {
+        background: linear-gradient(135deg, #1a1a2e, #16213e);
+        padding: 2rem;
+        text-align: center;
+        font-size: 3.5rem;
+        position: relative;
+    }
+    .p-card-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: var(--danger);
+        color: white;
+        font-size: 0.6rem;
+        font-weight: 800;
+        padding: 4px 10px;
+        border-radius: 8px;
+        letter-spacing: 0.5px;
+    }
+    .p-card-wishlist {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(255,255,255,0.1);
+        backdrop-filter: blur(10px);
+        border: none;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .p-card-body {
+        padding: 1.2rem;
+    }
+    .p-card-cat {
+        font-size: 0.65rem;
+        font-weight: 700;
+        color: var(--accent-light);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        margin: 0 0 6px 0;
+    }
+    .p-card-name {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 8px 0;
         line-height: 1.3;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
-    .product-title:hover { color: #c7511f; }
-    .product-price {
-        font-size: 1.15rem;
-        font-weight: 800;
-        color: #0f1111;
-        margin: 4px 0;
-    }
-    .product-price .symbol { font-size: 0.8rem; font-weight: 600; }
-    .product-rating {
-        font-size: 0.8rem;
-        color: #e47911;
-        font-weight: 600;
-    }
-    .product-category-tag {
-        display: inline-block;
-        background: #f0f2f2;
-        color: #565959;
-        font-size: 0.65rem;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-radius: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-top: 4px;
-    }
-    .product-desc {
+    .p-card-stars {
+        color: var(--accent-gold);
         font-size: 0.75rem;
-        color: #565959;
-        margin-top: 6px;
-        line-height: 1.4;
+        font-weight: 600;
+        margin: 0 0 8px 0;
     }
-
-    /* Detail Panel */
-    .detail-panel {
-        background: white;
-        border: 1px solid #e3e6e6;
-        border-radius: 14px;
-        padding: 1.5rem;
-        margin: 1rem 0;
-    }
-    .detail-title {
-        font-size: 1.5rem;
-        font-weight: 800;
-        color: #0f1111;
-        margin: 0 0 0.3rem 0;
-    }
-    .detail-price {
-        font-size: 1.8rem;
-        font-weight: 900;
-        color: #b12704;
-    }
-    .detail-price .small { font-size: 1rem; }
-
-    /* Action buttons */
-    .action-btn-row {
+    .p-card-price-row {
         display: flex;
+        align-items: baseline;
         gap: 8px;
-        margin-top: 1rem;
     }
-
-    /* Deal badge */
-    .deal-badge {
-        display: inline-block;
-        background: #cc0c39;
-        color: white;
+    .p-card-price {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        margin: 0;
+    }
+    .p-card-mrp {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-decoration: line-through;
+        margin: 0;
+    }
+    .p-card-discount {
         font-size: 0.7rem;
         font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 4px;
-        text-transform: uppercase;
+        color: var(--success);
+        margin: 0;
     }
 
-    /* Sidebar */
+    /* ─── PRODUCT DETAIL ───────────────────────────── */
+    .detail-wrap {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        overflow: hidden;
+        margin: 1rem 0;
+    }
+    .detail-img-box {
+        background: linear-gradient(135deg, #1a1a2e, #16213e);
+        padding: 3rem;
+        text-align: center;
+        font-size: 6rem;
+        border-radius: 20px;
+        margin: 1rem;
+    }
+    .detail-info {
+        padding: 1.5rem;
+    }
+    .detail-name {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: white;
+        margin: 0 0 8px 0;
+    }
+    .detail-stars {
+        color: var(--accent-gold);
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    .detail-price-box {
+        background: rgba(108, 92, 231, 0.08);
+        border: 1px solid rgba(108, 92, 231, 0.2);
+        border-radius: 14px;
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+    }
+    .detail-price {
+        font-size: 2rem;
+        font-weight: 800;
+        color: white;
+        margin: 0;
+    }
+    .detail-price small {
+        font-size: 1rem;
+        color: var(--text-secondary);
+    }
+    .detail-offer {
+        display: inline-block;
+        background: rgba(0, 184, 148, 0.15);
+        color: var(--success);
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 8px;
+        margin-top: 6px;
+    }
+    .detail-desc {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        line-height: 1.6;
+        margin: 1rem 0;
+    }
+    .detail-features {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .detail-features li {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .detail-features li::before {
+        content: '✓';
+        color: var(--success);
+        font-weight: 700;
+    }
+
+    /* ─── SIDEBAR ──────────────────────────────────── */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #131921 0%, #232f3e 100%);
+        background: linear-gradient(180deg, #0d0d14 0%, #12121a 100%) !important;
+        border-right: 1px solid var(--border) !important;
     }
     [data-testid="stSidebar"] * {
-        color: #e0e0e0 !important;
+        color: var(--text-secondary) !important;
     }
     [data-testid="stSidebar"] .stSelectbox label {
-        color: #febd69 !important;
+        color: var(--accent-light) !important;
         font-weight: 700 !important;
-        font-size: 0.85rem !important;
     }
 
-    /* Buttons */
-    .stButton > button[kind="primary"] {
-        background: linear-gradient(180deg, #f7dfa5 0%, #f0c14b 100%) !important;
-        color: #111 !important;
-        border: 1px solid #a88734 !important;
-        border-radius: 8px !important;
+    .sidebar-logo {
+        text-align: center;
+        padding: 0.5rem 0 1.5rem 0;
+    }
+    .sidebar-logo-text {
+        font-size: 1.5rem;
+        font-weight: 800;
+        background: var(--gradient-1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .user-card {
+        background: rgba(108, 92, 231, 0.06);
+        border: 1px solid rgba(108, 92, 231, 0.15);
+        border-radius: 16px;
+        padding: 1rem;
+        margin: 0.8rem 0;
+        text-align: center;
+    }
+    .user-avatar-lg {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--gradient-1);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+    }
+    .user-name-lg {
+        font-size: 1rem;
+        font-weight: 700;
+        color: white !important;
+        margin: 0;
+    }
+    .user-meta-lg {
+        font-size: 0.75rem;
+        color: var(--text-muted) !important;
+        margin: 2px 0 0 0;
+    }
+
+    .history-card {
+        background: rgba(255,255,255,0.02);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .h-badge {
+        font-size: 0.55rem;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        flex-shrink: 0;
+    }
+    .h-view { background: rgba(108,92,231,0.15); color: var(--accent-light) !important; }
+    .h-click { background: rgba(255,107,53,0.15); color: var(--accent-orange) !important; }
+    .h-purchase { background: rgba(0,184,148,0.15); color: var(--success) !important; }
+    .h-text {
+        font-size: 0.75rem;
+        color: var(--text-secondary) !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tip-box {
+        background: rgba(108, 92, 231, 0.06);
+        border: 1px solid rgba(108, 92, 231, 0.12);
+        border-radius: 14px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    .tip-title {
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: var(--accent-light) !important;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0 0 8px 0;
+    }
+    .tip-step {
+        font-size: 0.73rem;
+        color: var(--text-muted) !important;
+        margin: 3px 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .tip-num {
+        background: var(--gradient-1);
+        color: white !important;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.6rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    /* ─── BUTTONS ──────────────────────────────────── */
+    .stButton > button {
+        border-radius: 12px !important;
         font-weight: 700 !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        transition: all 0.3s ease !important;
+    }
+    .stButton > button[kind="primary"] {
+        background: var(--gradient-1) !important;
+        border: none !important;
+        color: white !important;
     }
     .stButton > button[kind="primary"]:hover {
-        background: linear-gradient(180deg, #f5d78e 0%, #ddb347 100%) !important;
+        box-shadow: 0 8px 25px rgba(108, 92, 231, 0.4) !important;
+        transform: translateY(-2px) !important;
     }
     .stButton > button[kind="secondary"] {
-        background: linear-gradient(180deg, #f9f9f9 0%, #e7e9ec 100%) !important;
-        color: #111 !important;
-        border: 1px solid #adb1b8 !important;
-        border-radius: 8px !important;
+        background: rgba(108,92,231,0.1) !important;
+        border: 1px solid rgba(108,92,231,0.3) !important;
+        color: var(--accent-light) !important;
+    }
+    .stButton > button[kind="secondary"]:hover {
+        background: rgba(108,92,231,0.2) !important;
+    }
+
+    /* Tab styling */
+    .stTabs [data-baseweb="tab-list"] {
+        background: var(--bg-card);
+        border-radius: 14px;
+        padding: 4px;
+        gap: 4px;
+        border: 1px solid var(--border);
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 10px !important;
+        color: var(--text-secondary) !important;
         font-weight: 600 !important;
+        font-size: 0.8rem !important;
+    }
+    .stTabs [aria-selected="true"] {
+        background: var(--accent) !important;
+        color: white !important;
     }
 
-    /* History item */
-    .history-item {
-        background: #f7f8fa;
-        border-left: 3px solid #febd69;
-        border-radius: 0 8px 8px 0;
-        padding: 0.5rem 0.8rem;
-        margin-bottom: 0.4rem;
-        font-size: 0.8rem;
-    }
-    .history-action {
-        display: inline-block;
-        padding: 1px 6px;
-        border-radius: 4px;
-        font-size: 0.65rem;
-        font-weight: 700;
-        text-transform: uppercase;
-    }
-    .action-view { background: #e3f2fd; color: #1565c0; }
-    .action-click { background: #fff3e0; color: #e65100; }
-    .action-purchase { background: #e8f5e9; color: #2e7d32; }
-
-    /* Footer */
-    .footer {
+    /* ─── FOOTER ───────────────────────────────────── */
+    .site-footer {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 2.5rem 2rem;
+        margin-top: 3rem;
         text-align: center;
-        padding: 2rem 0 1rem 0;
-        color: white;
-        background: linear-gradient(135deg, #131921, #232f3e);
-        border-radius: 16px;
-        margin-top: 2rem;
-        font-size: 0.8rem;
     }
-    .footer a { color: #febd69; }
+    .footer-brand {
+        font-size: 1.3rem;
+        font-weight: 800;
+        background: var(--gradient-1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 8px;
+    }
+    .footer-text {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin: 4px 0;
+    }
+    .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 24px;
+        margin: 1rem 0;
+    }
+    .footer-link {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .footer-tech {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 1rem;
+        flex-wrap: wrap;
+    }
+    .tech-badge {
+        background: rgba(108,92,231,0.08);
+        border: 1px solid rgba(108,92,231,0.15);
+        color: var(--text-secondary);
+        font-size: 0.65rem;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 20px;
+        letter-spacing: 0.5px;
+    }
+
+    /* plotly dark theme */
+    .js-plotly-plot .plotly .modebar { display: none !important; }
+
+    /* hide fullscreen buttons on charts */
+    button[title="View fullscreen"] { display: none !important; }
 </style>
 """, unsafe_allow_html=True)
 
 
-# ─── Data Fetching ───────────────────────────────────────────────────────────
+# ─── Data ────────────────────────────────────────────────────────────────────
 @st.cache_data(ttl=60)
 def fetch_users():
     try:
         return requests.get(f"{API_URL}/users", timeout=5).json().get("users", [])
-    except Exception:
-        return []
+    except: return []
 
 @st.cache_data(ttl=60)
 def fetch_items():
     try:
         return requests.get(f"{API_URL}/items", timeout=5).json().get("items", [])
-    except Exception:
-        return []
+    except: return []
 
-def fetch_recommendations(user_id):
+def fetch_recs(uid):
     try:
-        return requests.get(f"{API_URL}/recommendations/{user_id}", timeout=5).json().get("recommendations", [])
-    except Exception:
-        return []
+        return requests.get(f"{API_URL}/recommendations/{uid}", timeout=5).json().get("recommendations", [])
+    except: return []
 
-def fetch_history(user_id):
+def fetch_history(uid):
     try:
-        return requests.get(f"{API_URL}/users/{user_id}/history", timeout=5).json().get("history", [])
-    except Exception:
-        return []
+        return requests.get(f"{API_URL}/users/{uid}/history", timeout=5).json().get("history", [])
+    except: return []
 
-def send_event(user_id, item_id, action_type):
-    payload = {"user_id": user_id, "item_id": item_id, "action_type": action_type}
+def fire_event(uid, iid, action):
     try:
-        res = requests.post(f"{API_URL}/event", json=payload, timeout=5)
-        if res.status_code == 200:
-            icon_map = {"view": "👁️", "click": "👆", "purchase": "🛒"}
-            st.toast(f"{icon_map.get(action_type, '✅')} {action_type.capitalize()} recorded!", icon="✅")
+        r = requests.post(f"{API_URL}/event", json={"user_id": uid, "item_id": iid, "action_type": action}, timeout=5)
+        if r.status_code == 200:
+            icons = {"view": "👁️", "click": "❤️", "purchase": "🛒"}
+            st.toast(f"{icons.get(action,'')} {action.capitalize()} recorded!", icon="✅")
             time.sleep(1.5)
             st.rerun()
     except Exception as e:
-        st.error(f"Connection error: {e}")
+        st.error(f"Error: {e}")
 
 
-# ─── Load Data ───────────────────────────────────────────────────────────────
 users = fetch_users()
 items = fetch_items()
-
 if not users or not items:
-    st.warning("⏳ Backend is loading. Please refresh in a few seconds...")
+    st.markdown("""
+    <div style="text-align:center; padding:5rem 2rem;">
+        <p style="font-size:3rem;">🚀</p>
+        <p style="color:white; font-size:1.3rem; font-weight:700;">Starting up ShopSmart...</p>
+        <p style="color:#8b8b9e; font-size:0.9rem;">Backend services are initializing. Please refresh in a few seconds.</p>
+    </div>
+    """, unsafe_allow_html=True)
     st.stop()
 
 items_df = pd.DataFrame(items)
-items_lookup = {i["item_id"]: i for i in items}
+items_map = {i["item_id"]: i for i in items}
 
-
-# ─── Session State ───────────────────────────────────────────────────────────
 if "selected_product" not in st.session_state:
     st.session_state.selected_product = None
 
 
-# ─── Sidebar: User Selection ─────────────────────────────────────────────────
+# ─── Sidebar ─────────────────────────────────────────────────────────────────
 with st.sidebar:
     st.markdown("""
-    <div style="text-align:center; padding:0.5rem 0 0.3rem 0;">
-        <span style="font-size:1.7rem; font-weight:900;">🛒 Shop<span style="color:#febd69;">Smart</span></span>
-        <p style="font-size:0.75rem; opacity:0.6; margin:2px 0 0 0;">AI-Powered Recommendations</p>
+    <div class="sidebar-logo">
+        <span class="sidebar-logo-text">🛒 ShopSmart</span>
+        <p style="font-size:0.7rem; margin:2px 0 0 0; color:#5a5a6e !important;">AI-Powered E-Commerce</p>
     </div>
     """, unsafe_allow_html=True)
     st.markdown("---")
 
-    st.markdown("### 👤 Switch User")
-    user_map = {f"{u.get('avatar', '👤')} {u['name']}": u for u in users}
-    selected_label = st.selectbox("Active Profile", list(user_map.keys()), label_visibility="collapsed")
-    selected_user = user_map[selected_label]
-    uid = selected_user["user_id"]
+    st.markdown("##### 👤 Customer Profile")
+    umap = {f"{u.get('avatar','👤')} {u['name']}": u for u in users}
+    sel_label = st.selectbox("Customer", list(umap.keys()), label_visibility="collapsed")
+    sel_user = umap[sel_label]
+    uid = sel_user["user_id"]
 
     st.markdown(f"""
-    <div class="user-pill">
-        <span style="font-size:1.5rem;">{selected_user.get('avatar', '👤')}</span>
-        <div>
-            <div class="user-pill-name">{selected_user['name']}</div>
-            <div class="user-pill-meta">📍 {selected_user.get('location', '')} · Age {selected_user.get('age', '?')}</div>
-        </div>
+    <div class="user-card">
+        <div class="user-avatar-lg">{sel_user.get('avatar','👤')}</div>
+        <p class="user-name-lg">{sel_user['name']}</p>
+        <p class="user-meta-lg">📍 {sel_user.get('location','')} · 🎂 Age {sel_user.get('age','?')}</p>
     </div>
     """, unsafe_allow_html=True)
 
     st.markdown("---")
 
-    # Browsing history
-    st.markdown("### 🕐 Recent Activity")
-    history = fetch_history(uid)
-    if history:
-        for h in history[:5]:
-            item_title = items_lookup.get(h.get("item_id"), {}).get("title", "Unknown Item")
-            action = h.get("action_type", "view")
-            css_class = f"action-{action}"
+    st.markdown("##### 🕐 Browsing History")
+    hist = fetch_history(uid)
+    if hist:
+        for h in hist[:6]:
+            iname = items_map.get(h.get("item_id"),{}).get("title","Item")
+            act = h.get("action_type","view")
+            css = f"h-{act}"
             st.markdown(f"""
-            <div class="history-item">
-                <span class="history-action {css_class}">{action}</span>
-                &nbsp;{item_title}
+            <div class="history-card">
+                <span class="h-badge {css}">{act}</span>
+                <span class="h-text">{iname}</span>
             </div>
             """, unsafe_allow_html=True)
     else:
-        st.caption("No activity yet. Start browsing!")
+        st.caption("No activity yet — start shopping!")
 
     st.markdown("---")
+
     st.markdown("""
-    <div style="background:rgba(255,255,255,0.05); border-radius:10px; padding:0.8rem; font-size:0.75rem;">
-        <p style="margin:0 0 4px 0; font-weight:700; color:#febd69 !important;">💡 How it works</p>
-        <p style="margin:2px 0;">① Browse products & interact</p>
-        <p style="margin:2px 0;">② Our AI learns your taste in real-time</p>
-        <p style="margin:2px 0;">③ Recommendations update instantly</p>
+    <div class="tip-box">
+        <p class="tip-title">🧠 How AI Recs Work</p>
+        <p class="tip-step"><span class="tip-num">1</span> Browse & interact with products</p>
+        <p class="tip-step"><span class="tip-num">2</span> Events stream through Kafka in real-time</p>
+        <p class="tip-step"><span class="tip-num">3</span> ML model computes cosine similarity</p>
+        <p class="tip-step"><span class="tip-num">4</span> Top 5 picks cached in Redis instantly</p>
     </div>
     """, unsafe_allow_html=True)
 
 
-# ─── Top Navigation Bar ──────────────────────────────────────────────────────
+# ─── Navbar ──────────────────────────────────────────────────────────────────
 st.markdown(f"""
-<div class="topbar">
+<div class="navbar">
+    <span class="nav-brand">🛒 ShopSmart</span>
+    <div class="nav-right">
+        <span class="nav-badge">⚡ AI Powered</span>
+        <div class="nav-user">
+            <div class="nav-avatar">{sel_user.get('avatar','👤')}</div>
+            <span style="font-size:0.85rem; font-weight:600;">{sel_user['name']}</span>
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# ─── Hero Banner ─────────────────────────────────────────────────────────────
+st.markdown(f"""
+<div class="hero">
+    <span class="hero-tag">✨ Personalized for you</span>
+    <h1>Discover Products You'll <span>Love</span></h1>
+    <p>Our AI analyzes your behavior in real-time to recommend exactly what you're looking for. The more you browse, the smarter it gets.</p>
+</div>
+""", unsafe_allow_html=True)
+
+
+# ─── Stats Bar ───────────────────────────────────────────────────────────────
+n_cats = items_df["category"].nunique() if not items_df.empty else 0
+st.markdown(f"""
+<div class="stats-bar">
+    <div class="stat-item">
+        <p class="stat-num">{len(users)}</p>
+        <p class="stat-label">Customers</p>
+    </div>
+    <div class="stat-item">
+        <p class="stat-num">{len(items)}</p>
+        <p class="stat-label">Products</p>
+    </div>
+    <div class="stat-item">
+        <p class="stat-num">{n_cats}</p>
+        <p class="stat-label">Categories</p>
+    </div>
+    <div class="stat-item">
+        <p class="stat-num" style="-webkit-text-fill-color:#00b894;">Live</p>
+        <p class="stat-label">AI Engine</p>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+
+# ─── Helper: render product card ─────────────────────────────────────────────
+def render_card(item, key_prefix):
+    price = item.get("price", 0)
+    mrp = int(price * random.uniform(1.15, 1.45))
+    discount = int((1 - price / mrp) * 100)
+    rating = item.get("rating", 0)
+    stars = "★" * int(float(rating)) + "☆" * (5 - int(float(rating)))
+
+    st.markdown(f"""
+    <div class="p-card">
+        <div class="p-card-img">
+            <span class="p-card-badge">{discount}% OFF</span>
+            <span class="p-card-wishlist">♡</span>
+            {item.get('image','📦')}
+        </div>
+        <div class="p-card-body">
+            <p class="p-card-cat">{item.get('category','')}</p>
+            <p class="p-card-name">{item.get('title','')}</p>
+            <p class="p-card-stars">{stars} {rating}</p>
+            <div class="p-card-price-row">
+                <p class="p-card-price">₹{price:,}</p>
+                <p class="p-card-mrp">₹{mrp:,}</p>
+                <p class="p-card-discount">{discount}% off</p>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    c1, c2 = st.columns(2)
+    with c1:
+        if st.button("👁️ View", key=f"{key_prefix}_v", use_container_width=True):
+            st.session_state.selected_product = item["item_id"]
+            fire_event(uid, item["item_id"], "view")
+    with c2:
+        if st.button("🛒 Buy", key=f"{key_prefix}_b", use_container_width=True, type="primary"):
+            fire_event(uid, item["item_id"], "purchase")
+
+
+# ─── Recommended For You ─────────────────────────────────────────────────────
+recs = fetch_recs(uid)
+
+st.markdown(f"""
+<div class="sec-header">
+    <div class="sec-icon">⚡</div>
     <div>
-        <div class="topbar-brand">🛒 Shop<span>Smart</span></div>
-        <div class="topbar-tagline">Personalized shopping, powered by AI</div>
-    </div>
-    <div style="text-align:right;">
-        <div style="font-size:0.85rem;">Hello, <strong>{selected_user['name']}</strong></div>
-        <div style="font-size:0.75rem; opacity:0.6;">📍 {selected_user.get('location', '')}</div>
+        <p class="sec-title">Recommended for {sel_user['name'].split()[0]}</p>
+        <p class="sec-subtitle">Curated by our AI based on your activity</p>
     </div>
 </div>
 """, unsafe_allow_html=True)
 
-
-# ─── Personalized Recommendations (Hero Section) ─────────────────────────────
-recommendations = fetch_recommendations(uid)
-
-st.markdown(f"""
-<div class="section-title">
-    <span class="accent">⚡</span> Recommended for You, {selected_user['name'].split()[0]}
-</div>
-""", unsafe_allow_html=True)
-
-if recommendations:
-    rec_cols = st.columns(5)
-    for i, rec in enumerate(recommendations[:5]):
-        with rec_cols[i]:
-            st.markdown(f"""
-            <div class="product-card">
-                <div class="product-icon">{rec.get('image', '📦')}</div>
-                <p class="product-title">{rec.get('title', 'Unknown')}</p>
-                <p class="product-rating">{"⭐" * int(float(rec.get('rating', 0)))} {rec.get('rating', '')}</p>
-                <p class="product-price"><span class="symbol">₹</span>{rec.get('price', 0):,}</p>
-                <span class="product-category-tag">{rec.get('category', '')}</span>
-            </div>
-            """, unsafe_allow_html=True)
-            if st.button(f"👁️ View", key=f"rec_view_{i}", use_container_width=True):
-                st.session_state.selected_product = rec.get("item_id")
-                send_event(uid, rec.get("item_id", ""), "view")
+if recs:
+    cols = st.columns(5)
+    for i, rec in enumerate(recs[:5]):
+        with cols[i]:
+            render_card(rec, f"rec_{i}")
 else:
-    st.info("🛍️ Start shopping! Click on items below to get personalized recommendations.")
-
-
-# ─── Product Detail Panel ────────────────────────────────────────────────────
-if st.session_state.selected_product and st.session_state.selected_product in items_lookup:
-    product = items_lookup[st.session_state.selected_product]
-
-    st.markdown(f"""
-    <div class="section-title">
-        <span class="accent">🔎</span> Product Details
+    st.markdown("""
+    <div style="background:rgba(108,92,231,0.06); border:1px solid rgba(108,92,231,0.15); border-radius:16px; padding:2rem; text-align:center; margin:1rem 0;">
+        <p style="font-size:2rem; margin:0;">🛍️</p>
+        <p style="color:white; font-weight:700; margin:8px 0 4px 0;">Start Shopping!</p>
+        <p style="color:#8b8b9e; font-size:0.85rem; margin:0;">Browse products below and interact to get personalized AI recommendations</p>
     </div>
     """, unsafe_allow_html=True)
 
-    det_col1, det_col2 = st.columns([1, 2])
-    with det_col1:
-        st.markdown(f"""
-        <div class="detail-panel" style="text-align:center;">
-            <div style="font-size:5rem; padding:1.5rem 0;">{product.get('image', '📦')}</div>
-            <span class="product-category-tag" style="font-size:0.8rem;">{product.get('category', '')}</span>
-        </div>
-        """, unsafe_allow_html=True)
 
-    with det_col2:
-        st.markdown(f"""
-        <div class="detail-panel">
-            <p class="detail-title">{product.get('title', '')}</p>
-            <p class="product-rating" style="font-size:1rem;">{"⭐" * int(float(product.get('rating', 0)))} {product.get('rating', '')} / 5.0</p>
-            <p class="detail-price"><span class="small">₹</span>{product.get('price', 0):,}</p>
-            <span class="deal-badge">Great Deal</span>
-            <p class="product-desc" style="font-size:0.9rem; margin-top:0.8rem;">{product.get('description', '')}</p>
-        </div>
-        """, unsafe_allow_html=True)
+# ─── Product Detail ──────────────────────────────────────────────────────────
+if st.session_state.selected_product and st.session_state.selected_product in items_map:
+    prod = items_map[st.session_state.selected_product]
+    price = prod.get("price", 0)
+    mrp = int(price * 1.3)
+    discount = int((1 - price / mrp) * 100)
+    rating = prod.get("rating", 0)
+    stars = "★" * int(float(rating)) + "☆" * (5 - int(float(rating)))
 
-        # Action buttons
-        btn1, btn2, btn3 = st.columns(3)
-        with btn1:
-            if st.button("🛒 Add to Cart", key="detail_purchase", type="primary", use_container_width=True):
-                send_event(uid, product["item_id"], "purchase")
-        with btn2:
-            if st.button("❤️ Wishlist", key="detail_click", type="secondary", use_container_width=True):
-                send_event(uid, product["item_id"], "click")
-        with btn3:
-            if st.button("🔗 Share", key="detail_view", type="secondary", use_container_width=True):
-                send_event(uid, product["item_id"], "view")
-
-    # ─── Similar Products (like Amazon's "Customers also viewed") ─────────
     st.markdown(f"""
-    <div class="section-title">
-        <span class="accent">🔄</span> Customers who viewed this also liked
+    <div class="sec-header">
+        <div class="sec-icon">🔍</div>
+        <div>
+            <p class="sec-title">Product Details</p>
+            <p class="sec-subtitle">Everything you need to know</p>
+        </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # Find similar items: same category, excluding the current product
-    same_cat = [it for it in items if it.get("category") == product.get("category") and it["item_id"] != product["item_id"]]
-    # If not enough, pad with other high-rated items
-    if len(same_cat) < 5:
-        other_items = [it for it in items if it["item_id"] != product["item_id"] and it not in same_cat]
-        other_items.sort(key=lambda x: x.get("rating", 0), reverse=True)
-        same_cat.extend(other_items[:5 - len(same_cat)])
+    d1, d2 = st.columns([2, 3])
+    with d1:
+        st.markdown(f"""
+        <div class="detail-img-box">{prod.get('image','📦')}</div>
+        """, unsafe_allow_html=True)
 
-    sim_cols = st.columns(min(len(same_cat), 5))
-    for i, sim in enumerate(same_cat[:5]):
-        with sim_cols[i]:
-            st.markdown(f"""
-            <div class="product-card">
-                <div class="product-icon">{sim.get('image', '📦')}</div>
-                <p class="product-title">{sim.get('title', '')}</p>
-                <p class="product-rating">{"⭐" * int(float(sim.get('rating', 0)))} {sim.get('rating', '')}</p>
-                <p class="product-price"><span class="symbol">₹</span>{sim.get('price', 0):,}</p>
-                <span class="product-category-tag">{sim.get('category', '')}</span>
+    with d2:
+        st.markdown(f"""
+        <div class="detail-info">
+            <p style="font-size:0.7rem; font-weight:700; color:#a29bfe; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px 0;">{prod.get('category','')}</p>
+            <p class="detail-name">{prod.get('title','')}</p>
+            <p class="detail-stars">{stars} {rating}/5.0 · Community Favorite</p>
+            <div class="detail-price-box">
+                <p class="detail-price">₹{price:,} <small><s>₹{mrp:,}</s></small></p>
+                <span class="detail-offer">🎉 Save ₹{mrp - price:,} ({discount}% off)</span>
             </div>
-            """, unsafe_allow_html=True)
-            if st.button("👁️ View", key=f"sim_{i}", use_container_width=True):
-                st.session_state.selected_product = sim["item_id"]
-                send_event(uid, sim["item_id"], "view")
+            <p class="detail-desc">{prod.get('description','')}</p>
+            <ul class="detail-features">
+                <li>Free Delivery by Tomorrow</li>
+                <li>7-Day Easy Returns</li>
+                <li>Top Rated by Community</li>
+                <li>Secure Payment Options</li>
+            </ul>
+        </div>
+        """, unsafe_allow_html=True)
+
+        b1, b2, b3 = st.columns(3)
+        with b1:
+            if st.button("🛒 Add to Cart", key="det_buy", type="primary", use_container_width=True):
+                fire_event(uid, prod["item_id"], "purchase")
+        with b2:
+            if st.button("❤️ Wishlist", key="det_wish", type="secondary", use_container_width=True):
+                fire_event(uid, prod["item_id"], "click")
+        with b3:
+            if st.button("🔗 Share", key="det_share", type="secondary", use_container_width=True):
+                fire_event(uid, prod["item_id"], "view")
+
+    # Similar products
+    st.markdown(f"""
+    <div class="sec-header">
+        <div class="sec-icon">🔄</div>
+        <div>
+            <p class="sec-title">Customers Also Viewed</p>
+            <p class="sec-subtitle">Similar products you might like</p>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    same_cat = [it for it in items if it.get("category") == prod.get("category") and it["item_id"] != prod["item_id"]]
+    if len(same_cat) < 5:
+        others = [it for it in items if it["item_id"] != prod["item_id"] and it not in same_cat]
+        others.sort(key=lambda x: x.get("rating",0), reverse=True)
+        same_cat.extend(others[:5-len(same_cat)])
+
+    scols = st.columns(min(len(same_cat), 5))
+    for i, s in enumerate(same_cat[:5]):
+        with scols[i]:
+            render_card(s, f"sim_{i}")
 
 
-# ─── Browse by Category ──────────────────────────────────────────────────────
+# ─── Shop by Category ────────────────────────────────────────────────────────
 st.markdown("""
-<div class="section-title">
-    <span class="accent">📁</span> Shop by Category
+<div class="sec-header">
+    <div class="sec-icon">📁</div>
+    <div>
+        <p class="sec-title">Shop by Category</p>
+        <p class="sec-subtitle">Browse our complete catalog</p>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-categories = sorted(items_df["category"].unique().tolist())
-cat_tabs = st.tabs(categories)
+cats = sorted(items_df["category"].unique().tolist())
+cat_tabs = st.tabs(cats)
 
-for idx, cat in enumerate(categories):
+for idx, cat in enumerate(cats):
     with cat_tabs[idx]:
-        cat_items = [it for it in items if it.get("category") == cat]
-        cols = st.columns(min(len(cat_items), 5))
-        for j, item in enumerate(cat_items[:5]):
+        citems = [it for it in items if it.get("category") == cat]
+        n = min(len(citems), 5)
+        cols = st.columns(n)
+        for j, item in enumerate(citems[:n]):
             with cols[j]:
-                st.markdown(f"""
-                <div class="product-card">
-                    <div class="product-icon">{item.get('image', '📦')}</div>
-                    <p class="product-title">{item.get('title', '')}</p>
-                    <p class="product-rating">{"⭐" * int(float(item.get('rating', 0)))} {item.get('rating', '')}</p>
-                    <p class="product-price"><span class="symbol">₹</span>{item.get('price', 0):,}</p>
-                </div>
-                """, unsafe_allow_html=True)
-                b1, b2 = st.columns(2)
-                with b1:
-                    if st.button("👁️", key=f"cat_{cat}_{j}_v", use_container_width=True):
-                        st.session_state.selected_product = item["item_id"]
-                        send_event(uid, item["item_id"], "view")
-                with b2:
-                    if st.button("🛒", key=f"cat_{cat}_{j}_p", use_container_width=True):
-                        send_event(uid, item["item_id"], "purchase")
-
-        # Show remaining items if more than 5
-        if len(cat_items) > 5:
-            with st.expander(f"View all {len(cat_items)} items in {cat}"):
-                extra_cols = st.columns(min(len(cat_items) - 5, 5))
-                for k, item in enumerate(cat_items[5:10]):
-                    with extra_cols[k]:
-                        st.markdown(f"""
-                        <div class="product-card">
-                            <div class="product-icon">{item.get('image', '📦')}</div>
-                            <p class="product-title">{item.get('title', '')}</p>
-                            <p class="product-rating">⭐ {item.get('rating', '')}</p>
-                            <p class="product-price"><span class="symbol">₹</span>{item.get('price', 0):,}</p>
-                        </div>
-                        """, unsafe_allow_html=True)
-                        if st.button("👁️ View", key=f"cat_{cat}_{k}_extra", use_container_width=True):
-                            st.session_state.selected_product = item["item_id"]
-                            send_event(uid, item["item_id"], "view")
+                render_card(item, f"cat_{cat}_{j}")
 
 
-# ─── Trending Analytics ──────────────────────────────────────────────────────
+# ─── Analytics ───────────────────────────────────────────────────────────────
 st.markdown("""
-<div class="section-title">
-    <span class="accent">📊</span> Trending on ShopSmart
+<div class="sec-header">
+    <div class="sec-icon">📊</div>
+    <div>
+        <p class="sec-title">Platform Analytics</p>
+        <p class="sec-subtitle">Real-time insights from our recommendation engine</p>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-chart1, chart2 = st.columns(2)
-with chart1:
+a1, a2 = st.columns(2)
+with a1:
     top = items_df.nlargest(10, "rating")
-    fig = px.bar(
-        top, x="title", y="rating", color="category",
-        color_discrete_sequence=px.colors.qualitative.Set2,
-        title="🏆 Top 10 Highest-Rated Products"
-    )
+    fig = px.bar(top, x="title", y="rating", color="category",
+                 color_discrete_sequence=["#6c5ce7","#a29bfe","#ff6b35","#ffd32a","#00b894","#ff4757"],
+                 title="🏆 Top 10 Highest-Rated Products")
     fig.update_layout(
         plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter", size=11), xaxis_tickangle=-45,
-        margin=dict(t=50, b=120), title_font_size=14,
+        font=dict(family="Plus Jakarta Sans", size=11, color="#8b8b9e"),
+        title_font=dict(size=14, color="white"),
+        xaxis=dict(tickangle=-45, gridcolor="rgba(30,30,46,0.5)"),
+        yaxis=dict(gridcolor="rgba(30,30,46,0.5)"),
+        margin=dict(t=50, b=120), legend=dict(font=dict(color="#8b8b9e")),
     )
     st.plotly_chart(fig, use_container_width=True)
 
-with chart2:
-    cat_counts = items_df["category"].value_counts().reset_index()
-    cat_counts.columns = ["Category", "Products"]
-    fig2 = px.pie(
-        cat_counts, names="Category", values="Products",
-        color_discrete_sequence=px.colors.qualitative.Set2,
-        title="📁 Products by Category", hole=0.45
-    )
+with a2:
+    cc = items_df["category"].value_counts().reset_index()
+    cc.columns = ["Category", "Products"]
+    fig2 = px.pie(cc, names="Category", values="Products",
+                  color_discrete_sequence=["#6c5ce7","#a29bfe","#ff6b35","#ffd32a","#00b894","#ff4757"],
+                  title="📁 Product Distribution", hole=0.5)
     fig2.update_layout(
         plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter", size=11), title_font_size=14,
+        font=dict(family="Plus Jakarta Sans", size=11, color="#8b8b9e"),
+        title_font=dict(size=14, color="white"),
+        legend=dict(font=dict(color="#8b8b9e")),
     )
     st.plotly_chart(fig2, use_container_width=True)
 
 
 # ─── Footer ──────────────────────────────────────────────────────────────────
 st.markdown("""
-<div class="footer">
-    <p style="margin:0 0 4px 0; font-size:1rem; font-weight:700;">🛒 Shop<span style="color:#febd69;">Smart</span></p>
-    <p style="margin:0;">Real-Time AI Recommendation Engine · Built with FastAPI · Kafka · Scikit-learn · MongoDB · Redis · Streamlit</p>
-    <p style="margin:4px 0 0 0; opacity:0.5;">© 2026 ShopSmart — Cloud Engineering Project</p>
+<div class="site-footer">
+    <div class="footer-brand">🛒 ShopSmart</div>
+    <p class="footer-text">Real-Time AI-Powered Recommendation System</p>
+    <div class="footer-links">
+        <span class="footer-link">About</span>
+        <span class="footer-link">Privacy</span>
+        <span class="footer-link">Terms</span>
+        <span class="footer-link">Contact</span>
+        <span class="footer-link">Careers</span>
+    </div>
+    <div class="footer-tech">
+        <span class="tech-badge">FastAPI</span>
+        <span class="tech-badge">Apache Kafka</span>
+        <span class="tech-badge">Scikit-learn</span>
+        <span class="tech-badge">MongoDB</span>
+        <span class="tech-badge">Redis</span>
+        <span class="tech-badge">Streamlit</span>
+        <span class="tech-badge">Docker</span>
+    </div>
+    <p class="footer-text" style="margin-top:1rem; opacity:0.4;">© 2026 ShopSmart · Cloud Engineering Project</p>
 </div>
 """, unsafe_allow_html=True)
