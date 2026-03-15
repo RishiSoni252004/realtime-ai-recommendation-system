@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import time
 
@@ -7,6 +8,14 @@ from database.redis_client import redis_client
 from kafka_stream.producer import activity_producer
 
 app = FastAPI(title="CommunityPick — Recommendation API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins, you can restrict to ["http://localhost:3000"]
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # ─── Data Models ──────────────────────────────────────────────────────────────
 class UserEvent(BaseModel):
