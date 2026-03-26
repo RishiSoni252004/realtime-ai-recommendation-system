@@ -38,14 +38,19 @@ class FeatureProcessor:
         
     def _initialize_spark(self) -> SparkSession:
         """Initialize Spark session with optimal configuration"""
-        spark = SparkSession.builder \
+        from delta import configure_spark_with_delta_pip
+        builder = SparkSession.builder \
             .appName("FeatureProcessor") \
             .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
             .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog") \
             .config("spark.streaming.kafka.consumer.cache.enabled", "false") \
             .config("spark.sql.streaming.checkpointLocation", "/tmp/feature-checkpoint") \
-            .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer") \
-            .getOrCreate()
+            .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
+        
+        spark = configure_spark_with_delta_pip(
+            builder, 
+            extra_packages=["org.apache.spark:spark-sql-kafka-0-10_2.13:4.1.1"]
+        ).getOrCreate()
         
         spark.sparkContext.setLogLevel("WARN")
         return spark

@@ -39,7 +39,7 @@ class RecommendationRequest(BaseModel):
     user_id: int
     num_recommendations: int = Field(default=10, ge=1, le=50)
     exclude_seen: bool = True
-    algorithm: str = Field(default="hybrid", regex="^(svd|nmf|hybrid)$")
+    algorithm: str = Field(default="hybrid", pattern="^(svd|nmf|hybrid)$")
     
 class RecommendationResponse(BaseModel):
     user_id: int

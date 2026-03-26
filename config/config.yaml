@@ -80,7 +80,7 @@ database:
 # MLflow configuration
 mlflow:
   tracking_uri: "http://localhost:5000"
-  experiment_name: "recommendation_engine"
+  experiment_name: "recommendation_engine_v3"
   artifact_location: "/tmp/mlflow-artifacts"
 
 # Metrics and evaluation

@@ -37,12 +37,13 @@ class RecommendationEngine:
         self.feature_scaler = MinMaxScaler()
         self.kafka_producer = None
         
-        # Initialize Spark session
-        self.spark = SparkSession.builder \
+        from delta import configure_spark_with_delta_pip
+        builder = SparkSession.builder \
             .appName(config['streaming']['spark']['app_name']) \
             .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
-            .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog") \
-            .getOrCreate()
+            .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
+        
+        self.spark = configure_spark_with_delta_pip(builder).getOrCreate()
         
         # MLflow setup
         mlflow.set_tracking_uri(config['mlflow']['tracking_uri'])
@@ -137,7 +138,8 @@ class RecommendationEngine:
             
             nmf = NMF(
                 n_components=params['factors'],
-                alpha=params['alpha'],
+                alpha_W=params['alpha'],
+                alpha_H=params['alpha'],
                 l1_ratio=params['l1_ratio'],
                 max_iter=params['max_iter'],
                 random_state=params['random_state']

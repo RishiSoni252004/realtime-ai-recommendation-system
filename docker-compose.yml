@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   zookeeper:
-    image: confluentinc/cp-zookeeper:latest
+    image: confluentinc/cp-zookeeper:7.4.0
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
@@ -10,7 +10,7 @@ services:
       - "2181:2181"
 
   kafka:
-    image: confluentinc/cp-kafka:latest
+    image: confluentinc/cp-kafka:7.4.0
     depends_on:
       - zookeeper
     ports:
@@ -49,11 +49,11 @@ services:
     depends_on:
       - postgres
     volumes:
-      - ./mlflow_artifacts:/mlflow/artifacts
+      - ./mlflow_artifacts:/Volumes/External/Real-Time-Recommendation-Engine/Real-Time-Recommendation-Engine/mlflow_artifacts
     command: >
       bash -c "
         pip install mlflow psycopg2-binary &&
-        mlflow server --backend-store-uri postgresql://postgres:postgres@postgres:5432/recommendations --default-artifact-root /mlflow/artifacts --host 0.0.0.0 --port 5000
+        mlflow server --backend-store-uri postgresql://postgres:postgres@postgres:5432/recommendations --default-artifact-root /Volumes/External/Real-Time-Recommendation-Engine/Real-Time-Recommendation-Engine/mlflow_artifacts --host 0.0.0.0 --port 5000
       "
 
   prometheus:
@@ -80,7 +80,7 @@ services:
       - grafana_data:/var/lib/grafana
 
   spark-master:
-    image: bitnami/spark:3.4
+    image: bitnamilegacy/spark:3.4
     environment:
       - SPARK_MODE=master
       - SPARK_MASTER_PORT=7077
@@ -93,7 +93,7 @@ services:
       - ./data:/data
 
   spark-worker:
-    image: bitnami/spark:3.4
+    image: bitnamilegacy/spark:3.4
     environment:
       - SPARK_MODE=worker
       - SPARK_MASTER_URL=spark://spark-master:7077

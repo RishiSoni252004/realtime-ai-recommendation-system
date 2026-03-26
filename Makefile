@@ -36,14 +36,14 @@ setup: install
 # Service management
 start-infra:
 	@echo "Starting infrastructure services..."
-	docker-compose up -d
+	docker compose up -d
 	@echo "⏳ Waiting for services to be ready..."
 	sleep 10
 	@echo "✅ Infrastructure services started"
 
 start-api:
 	@echo "Starting recommendation API..."
-	python src/api/recommendation_api.py &
+	uvicorn src.api.recommendation_api:app --host 0.0.0.0 --port 8000 &
 	@echo "✅ API started on http://localhost:8000"
 
 start-streaming:
@@ -59,7 +59,7 @@ start: start-infra start-api
 
 stop:
 	@echo "Stopping all services..."
-	docker-compose down
+	docker compose down
 	pkill -f "recommendation_api.py" || true
 	pkill -f "feature_processor.py" || true
 	@echo "✅ All services stopped"
@@ -165,7 +165,7 @@ health:
 
 logs:
 	@echo "Showing service logs..."
-	docker-compose logs -f
+	docker compose logs -f
 
 metrics:
 	@echo "Showing system metrics..."
@@ -191,12 +191,12 @@ shell:
 # Deployment
 deploy-staging:
 	@echo "Deploying to staging..."
-	docker-compose -f docker-compose.staging.yml up -d
+	docker compose -f docker-compose.staging.yml up -d
 	@echo "✅ Staging deployment completed"
 
 deploy-prod:
 	@echo "Deploying to production..."
-	docker-compose -f docker-compose.prod.yml up -d
+	docker compose -f docker-compose.prod.yml up -d
 	@echo "✅ Production deployment completed"
 
 # Database operations
